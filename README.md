@@ -76,10 +76,9 @@ This project builds an **end-to-end Machine Learning system** to predict whether
 customer-churn-prediction-ml/
 │
 ├── data/
-│ ├── raw1.csv
-│ ├── raw2.csv
+│ ├── Telco_customer_churn_1.csv
+│ ├── Telco_customer_churn_2.csv
 │ ├── merged.csv
-│ └── final.csv
 │
 ├── notebooks/
 │ ├── 01_eda.ipynb

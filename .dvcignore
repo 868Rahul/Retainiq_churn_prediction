@@ -1,0 +1,6 @@
+/.pytest_cache/
+/.venv/
+/.dvc-env/
+/.uv-cache/
+/.ruff_cache/
+/runtime/

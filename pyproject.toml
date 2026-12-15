@@ -1,0 +1,7 @@
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["notebooks", "legacy", ".dvc-env", ".uv-cache", "runtime", "reports", "mlruns"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

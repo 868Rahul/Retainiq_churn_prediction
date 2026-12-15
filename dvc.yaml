@@ -1,0 +1,34 @@
+stages:
+  ingest_validate:
+    cmd: python -m retainiq.data
+    deps: [data/Telco_customer_churn_1.csv, data/Telco_Customer_Churn_2.csv, retainiq/data.py]
+    outs: [reports/validated.pkl, reports/quality.json]
+  explore:
+    cmd: python -m retainiq.eda
+    deps: [reports/validated.pkl, retainiq/data.py, retainiq/eda.py]
+    params: [seed]
+    outs: [reports/figures]
+  train:
+    cmd: python -m retainiq.train
+    deps: [reports/validated.pkl, reports/quality.json, retainiq/data.py, retainiq/train.py, retainiq/evaluation.py, requirements.txt]
+    params: [seed, folds, trials, miss_cost, false_alarm_cost, capacity, threshold, ap_tolerance, min_auc, max_brier, brier_tolerance, drift_limit]
+    outs:
+      - reports/candidate/fit.joblib
+      - reports/candidate/comparison.csv
+      - reports/candidate/thresholds.csv
+      - reports/candidate/selection.json
+      - reports/candidate/selection.png
+      - reports/candidate/best.json
+      - reports/candidate/trials.csv
+      - reports/candidate/optimization.png
+  evaluate:
+    cmd: python -m retainiq.train evaluate
+    deps: [reports/candidate/fit.joblib, reports/validated.pkl, retainiq/train.py, retainiq/data.py, retainiq/evaluation.py]
+    params: [seed]
+    outs: [reports/candidate/evaluation.png, reports/candidate/holdout.pkl]
+    metrics: [reports/candidate/test.json]
+  analyze:
+    cmd: python -m retainiq.analyze
+    deps: [reports/candidate/fit.joblib, reports/candidate/holdout.pkl, reports/validated.pkl, retainiq/analyze.py, retainiq/analytics.py, retainiq/explain.py, retainiq/data.py]
+    params: [seed]
+    outs: [reports/candidate/bundle.joblib, reports/candidate/reference.pkl, reports/candidate/portfolio.csv, reports/candidate/importance.csv, reports/candidate/clusters.csv, reports/candidate/summary.png, reports/candidate/waterfall.png, reports/candidate/partial.png, reports/candidate/dependence.png, reports/candidate/errors_segment.csv, reports/candidate/errors_months.csv, reports/candidate/errors_contract.csv]

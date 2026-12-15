@@ -1,58 +1,61 @@
-# Data files (keep only merged.csv if needed, exclude raw datasets)
-data/Telco_customer_churn_1.csv
-data/Telco_Customer_Churn_2.csv
-data/*.csv
+# Local data and trained artifacts
+/data/
+/models/
+/legacy/
+/scripts/screenshots.py
+/RetainIQ - Project Details.pdf
+/Customer_Churn_Project_Notes.pdf
+/sample.csv
+/predictions.csv
+/scores.csv
+/outreach.csv
+*.joblib
+*.pkl
+*.parquet
+/reports/
+/runtime/
+/mlruns/
+/mlartifacts/
+/catboost_info/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
 
-# Jupyter Notebook artifacts
-.ipynb_checkpoints/
-*.ipynb_checkpoints
-*.nbconvert_checkpoints
-
-# Python cache
+# Python, notebooks and build tools
+.venv/
+venv/
+env/
+ENV/
+.dvc-env/
+.uv-cache/
+.pytest_cache/
+.ruff_cache/
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
-
-# Virtual Environment
-venv/
-env/
-ENV/
-.venv
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# OS files
-.DS_Store
-Thumbs.db
-
-# Model files (optional - uncomment if using git-lfs)
-models/*.pkl
-models/*.joblib
-
-# Streamlit cache
-.streamlit/
-
-# Environment variables
-.env
-.env.local
-
-# Logs
-*.log
-
-# Temporary files
-*.tmp
-*.temp
-*.bak
-
-# Distribution / packaging
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+*.nbconvert_checkpoints
 dist/
 build/
 *.egg-info/
 
-*Customer_Churn_Project_Notes.pdf
+# Local configuration and editors
+.env
+.env.*
+!.env.example
+.streamlit/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+*.log
+*.tmp
+*.temp
+*.bak

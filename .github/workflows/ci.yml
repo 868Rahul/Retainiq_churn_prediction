@@ -1,0 +1,23 @@
+name: Verify RetainIQ
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: ruff check retainiq api dashboard tests scripts
+      - run: ruff format --check retainiq api dashboard tests scripts
+      - run: python -m pytest -q
+      - run: docker compose config -q
+      - run: docker build -t retainiq:ci .

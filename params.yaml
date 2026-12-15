@@ -1,0 +1,12 @@
+seed: 173
+folds: 3
+trials: 6
+miss_cost: 3
+false_alarm_cost: 1
+capacity: 0.4
+threshold: null
+min_auc: 0.78
+max_brier: 0.19
+ap_tolerance: 0.005
+brier_tolerance: 0.005
+drift_limit: 0.1

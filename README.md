@@ -1,185 +1,83 @@
-# 🚀 Customer Churn Prediction System (End-to-End ML Project)
+# RetainIQ
 
-## 📌 Problem Statement
+RetainIQ ranks telecom accounts by churn risk and estimates which contacts fit a retention budget. A shared Python service scores individual accounts, CSV uploads and API requests. The dashboard uses a historical holdout of 1,409 accounts.
 
-Customer churn is a major business problem in subscription-based services.  
-This project builds an **end-to-end Machine Learning system** to predict whether a customer will churn based on demographic, service usage, and billing information.
+![Churn, billing exposure and risk by contract and tenure](docs/images/overview.png)
 
----
+## Run locally
 
-## 📊 Dataset
+Place the two original CSVs in `data/`. The filenames are case-sensitive on Linux.
 
-- Two real-world Telco datasets were merged using `customerid`
-- Final dataset size: **7043 rows, 26 columns**
-- Target variable:
-  - `churn = 1` → Customer will churn  
-  - `churn = 0` → Customer will not churn  
+- `Telco_customer_churn_1.csv`
+- `Telco_Customer_Churn_2.csv`
 
----
+With Docker Compose installed, run from the repository root
 
-## 🧹 Data Processing & Feature Engineering
-
-- Merged multi-source datasets
-- Removed data leakage columns
-- Fixed incorrect data types (`totalcharges`)
-- Handled missing values using pipelines
-- Handled high-cardinality features:
-  - Dropped: `city`, `state`, `country`
-- Used:
-  - `ColumnTransformer`
-  - `Pipeline`
-  - `StandardScaler`
-  - `OneHotEncoder`
-- Reduced feature explosion from **6000+ features → 48 features**
-
----
-
-## 🤖 Models Trained
-
-- Logistic Regression ✅ (Best)
-- Random Forest
-- Gradient Boosting
-
----
-
-## 📈 Evaluation Metrics
-
-- Precision
-- Recall
-- F1-score
-- ROC-AUC
-- ROC Curve comparison
-
----
-
-## 🏆 Best Model
-
-- **Tuned Logistic Regression with `class_weight="balanced"`**
-- ROC-AUC ≈ **0.84**
-- Good bias–variance tradeoff (**Train F1 ≈ Test F1**)
-
----
-
-## 🧠 Model Interpretation
-
-- Extracted feature importance from Logistic Regression coefficients
-- Key drivers of churn:
-  - Contract type
-  - Tenure
-  - Monthly charges
-  - Online services
-
----
-
-## 🏗️ Project Structure
+```sh
+docker compose up --build -d --wait
 ```
-customer-churn-prediction-ml/
-│
-├── data/
-│ ├── Telco_customer_churn_1.csv
-│ ├── Telco_customer_churn_2.csv
-│ ├── merged.csv
-│
-├── notebooks/
-│ ├── 01_eda.ipynb
-│ ├── 02_preprocessing.ipynb
-│ └── 03_modeling.ipynb
-│
-├── models/
-│ └── best_model.pkl
-│
-├── app.py
-├── requirements.txt
-└── README.md
+
+The first startup trains and registers a model. Subsequent starts reuse the active release. Open the [dashboard](http://127.0.0.1:8501), [API reference](http://127.0.0.1:8000/docs) or [MLflow](http://127.0.0.1:5000). Use `docker compose down` to stop services and keep the volumes.
+
+Docker and native Python use separate model stores. Keep the services on a trusted local machine. They have no application-level authentication.
+
+### Native Python 3.13
+
+From the project root, create and activate a virtual environment. On Windows use `.venv\Scripts\Activate.ps1` in PowerShell. On Linux use `source .venv/bin/activate`.
+
+```sh
+python -m venv .venv
+# Activate the environment before continuing.
+python -m pip install -r requirements.txt
+python -m retainiq.bootstrap
+python -m streamlit run dashboard/app.py --server.address 127.0.0.1
 ```
----
 
-## ▶️ How to Run
+Start the API and tracking UI in separate terminals with the same environment active.
 
-### 1️⃣ Install dependencies
-
-```bash
-pip install -r requirements.txt
+```sh
+python -m uvicorn api.main:app --host 127.0.0.1 --port 8000
+python -m mlflow ui --backend-store-uri sqlite:///runtime/tracking.db --host 127.0.0.1 --port 5000
 ```
-## 2️⃣ Run the Streamlit app
-```bash
-streamlit run app.py
+
+## Model performance
+
+XGBoost ranked first among 13 configurations by three-fold average precision. The training pipeline reserves separate samples for sigmoid calibration, threshold selection and final evaluation.
+
+| Holdout measure | Result |
+| --- | ---: |
+| ROC-AUC | 0.8551 |
+| Average precision | 0.6809 |
+| Precision at 0.29 | 57.1% |
+| Recall at 0.29 | 72.2% |
+
+The policy flagged 473 accounts and identified 270 of 374 churners. It missed all eight churners on two-year contracts. Sigmoid calibration increased Brier score from 0.1317 to 0.1332. The [cross-validation results](docs/comparison.csv) include all 13 configurations.
+
+The retention simulator multiplies each score by the monthly bill and applies an assumed response rate. The source data has no verified forecast horizon or campaign outcomes. Treat exposure and estimated returns as scenarios.
+
+## Development
+
+After installing the [dependencies](requirements.txt), run
+
+```sh
+python -m pytest -q
+python -m ruff check .
+python -m ruff format --check .
 ```
-## 🖥️ Using the Web App
 
-Enter customer details in the UI
+The core tests use synthetic accounts. Release and dashboard checks also run when a native model is active. Use `dvc repro` to rebuild changed stages. Registration and promotion are separate operator actions.
 
-Click Predict Churn
+## Scoring and monitoring
 
-The app will show:
+Download the CSV template from Batch prediction. Each row contains 19 account fields. Use `POST /predict` for a single account or `POST /predict/batch` for up to 1,000 accounts. The [OpenAPI schema](http://127.0.0.1:8000/docs) lists the required fields and accepted values.
 
-Churn probability
-
-Risk level (High / Medium / Low)
-
-Final prediction (Churn / No Churn)
-
-Explanation: Why this prediction? Online services
-
----
-## 📦 Output
-```bash
-models/best_model.pkl
+```sh
+python -m retainiq.service sample.csv predictions.csv
+python -m retainiq.monitor --simulate
 ```
-## 📊 Results Summary
-| Model                       | F1-score | ROC-AUC |
-| --------------------------- | -------- | ------- |
-| Logistic Regression (Tuned) | ~0.60    | ~0.84 ✅ |
-| Random Forest               | ~0.55    | ~0.83   |
-| Gradient Boosting           | ~0.57    | ~0.84   |
----
 
-## 💼 Business Impact
+The simulation writes labeled reports under `runtime/monitoring/`. It never promotes or retrains a model.
 
-Helps business identify customers likely to churn
+![Customer segment profiles and PCA projection](docs/images/segments.png)
 
-Enables:
-
-Targeted retention campaigns
-
-Personalized offers
-
-Reduced revenue loss
-
-Final system is:
-
-⚡ Fast
-
-🧠 Interpretable
-
-🏭 Production-ready
-
----
-## 🧠 Key ML Concepts Used
-
-End-to-end ML pipelines
-
-ColumnTransformer
-
-Feature engineering
-
-Handling high-cardinality categorical features
-
-Bias–variance analysis
-
-Hyperparameter tuning (GridSearchCV)
-
-Model interpretation
-
-Explainable AI
-
----
-## 👨‍💻 Author
-
-Rahul Singh
-
-BE Artificial Intelligence & Data Science
-
-India 🇮🇳
-
----
+Original project by Rahul Singh.

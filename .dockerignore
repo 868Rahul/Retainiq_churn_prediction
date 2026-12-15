@@ -1,0 +1,7 @@
+*
+!requirements.txt
+!params.yaml
+!retainiq/
+!api/
+!dashboard/
+**/__pycache__/

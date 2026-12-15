@@ -1,0 +1,59 @@
+x-app: &app
+  image: retainiq:local
+  pull_policy: never
+  volumes:
+    - releases:/app/runtime
+    - outputs:/app/reports
+    - ./data:/app/data:ro
+  environment:
+    DATABASE_URL: postgresql+psycopg://retainiq:${POSTGRES_PASSWORD:-localdemo}@db:5432/retainiq
+    MLFLOW_TRACKING_URI: http://tracking:5000
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: retainiq
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-localdemo}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U retainiq"]
+      interval: 5s
+      retries: 20
+  tracking:
+    <<: *app
+    build: .
+    command: ["mlflow","server","--host","0.0.0.0","--backend-store-uri","sqlite:////app/runtime/compose.db","--artifacts-destination","/app/runtime/artifacts","--allowed-hosts","tracking:5000,localhost:5000,127.0.0.1:5000"]
+    ports: ["127.0.0.1:5000:5000"]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 10s
+      retries: 30
+  bootstrap:
+    <<: *app
+    command: ["python","-m","retainiq.bootstrap"]
+    depends_on:
+      tracking: {condition: service_healthy}
+      db: {condition: service_healthy}
+  api:
+    <<: *app
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      bootstrap: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      retries: 20
+  dashboard:
+    <<: *app
+    command: ["python","-m","streamlit","run","dashboard/app.py","--server.address=0.0.0.0"]
+    ports: ["127.0.0.1:8501:8501"]
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health')"]
+      interval: 10s
+      retries: 20
+volumes:
+  pgdata:
+  releases:
+  outputs:

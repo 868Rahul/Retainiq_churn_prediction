@@ -1,0 +1,246 @@
+schema: '2.0'
+stages:
+  ingest_validate:
+    cmd: python -m retainiq.data
+    deps:
+    - path: data/Telco_Customer_Churn_2.csv
+      hash: md5
+      md5: 0f9de68e012bd3aed5fa7cdc9fc421af
+      size: 977501
+    - path: data/Telco_customer_churn_1.csv
+      hash: md5
+      md5: 508d1ee08d14df7ca10c7d9914608cb3
+      size: 1736765
+    - path: retainiq/data.py
+      hash: md5
+      md5: d37be5b61ffb946c549c32664e8d9e32
+      size: 6274
+    outs:
+    - path: reports/quality.json
+      hash: md5
+      md5: 119f651ec4367545976e93fd828714d6
+      size: 847
+    - path: reports/validated.pkl
+      hash: md5
+      md5: 92c11a00f2f5b1e0a5b1515792dac967
+      size: 494734
+  explore:
+    cmd: python -m retainiq.eda
+    deps:
+    - path: reports/validated.pkl
+      hash: md5
+      md5: 92c11a00f2f5b1e0a5b1515792dac967
+      size: 494734
+    - path: retainiq/data.py
+      hash: md5
+      md5: d37be5b61ffb946c549c32664e8d9e32
+      size: 6274
+    - path: retainiq/eda.py
+      hash: md5
+      md5: 5187f2da5df3d7e746332ac92063f4b7
+      size: 2233
+    params:
+      params.yaml:
+        seed: 173
+    outs:
+    - path: reports/figures
+      hash: md5
+      md5: 8c9c5584de2bdb18c172842d060ba182.dir
+      size: 215259
+      nfiles: 5
+  train:
+    cmd: python -m retainiq.train
+    deps:
+    - path: reports/quality.json
+      hash: md5
+      md5: 119f651ec4367545976e93fd828714d6
+      size: 847
+    - path: reports/validated.pkl
+      hash: md5
+      md5: 92c11a00f2f5b1e0a5b1515792dac967
+      size: 494734
+    - path: requirements.txt
+      hash: md5
+      md5: 71405aed75ae8f43305cb3610a997aff
+      size: 405
+    - path: retainiq/data.py
+      hash: md5
+      md5: d37be5b61ffb946c549c32664e8d9e32
+      size: 6274
+    - path: retainiq/evaluation.py
+      hash: md5
+      md5: e1c679d9c04b5e0104908f09c45ce4e5
+      size: 3052
+    - path: retainiq/train.py
+      hash: md5
+      md5: 115571b6b882ff7ff9f561a40cc42a52
+      size: 9391
+    params:
+      params.yaml:
+        ap_tolerance: 0.005
+        brier_tolerance: 0.005
+        capacity: 0.4
+        drift_limit: 0.1
+        false_alarm_cost: 1
+        folds: 3
+        max_brier: 0.19
+        min_auc: 0.78
+        miss_cost: 3
+        seed: 173
+        threshold:
+        trials: 6
+    outs:
+    - path: reports/candidate/best.json
+      hash: md5
+      md5: 14b4c859871c820c35e018822db5d8b2
+      size: 52
+    - path: reports/candidate/comparison.csv
+      hash: md5
+      md5: 803b01381432d48e043e5df2eb82a838
+      size: 5277
+    - path: reports/candidate/fit.joblib
+      hash: md5
+      md5: 280a73a094d713242c75ae8573076619
+      size: 120735
+    - path: reports/candidate/optimization.png
+      hash: md5
+      md5: 486ee70764a13c6a6a7d99cde51b692f
+      size: 31224
+    - path: reports/candidate/selection.json
+      hash: md5
+      md5: dfbf332ff80a126fd097730c0d4b1ce2
+      size: 10376
+    - path: reports/candidate/selection.png
+      hash: md5
+      md5: bfcc88f6c09688e85dd17d8d04cef247
+      size: 89804
+    - path: reports/candidate/thresholds.csv
+      hash: md5
+      md5: 64740cf2f3c7dfd5d0028ff138bb4543
+      size: 20685
+    - path: reports/candidate/trials.csv
+      hash: md5
+      md5: 12518ccafe8ff8bd3b179371bce2ec05
+      size: 885
+  evaluate:
+    cmd: python -m retainiq.train evaluate
+    deps:
+    - path: reports/candidate/fit.joblib
+      hash: md5
+      md5: 280a73a094d713242c75ae8573076619
+      size: 120735
+    - path: reports/validated.pkl
+      hash: md5
+      md5: 92c11a00f2f5b1e0a5b1515792dac967
+      size: 494734
+    - path: retainiq/data.py
+      hash: md5
+      md5: d37be5b61ffb946c549c32664e8d9e32
+      size: 6274
+    - path: retainiq/evaluation.py
+      hash: md5
+      md5: e1c679d9c04b5e0104908f09c45ce4e5
+      size: 3052
+    - path: retainiq/train.py
+      hash: md5
+      md5: 115571b6b882ff7ff9f561a40cc42a52
+      size: 9391
+    params:
+      params.yaml:
+        seed: 173
+    outs:
+    - path: reports/candidate/evaluation.png
+      hash: md5
+      md5: 834bb56e733099d463275ff7b30561f7
+      size: 105637
+    - path: reports/candidate/holdout.pkl
+      hash: md5
+      md5: a94e183cee3389c91c6cf7c9bd9f220e
+      size: 127240
+    - path: reports/candidate/test.json
+      hash: md5
+      md5: d977fb594bc9bfe7e139dbc4a260fd21
+      size: 889
+  analyze:
+    cmd: python -m retainiq.analyze
+    deps:
+    - path: reports/candidate/fit.joblib
+      hash: md5
+      md5: 280a73a094d713242c75ae8573076619
+      size: 120735
+    - path: reports/candidate/holdout.pkl
+      hash: md5
+      md5: a94e183cee3389c91c6cf7c9bd9f220e
+      size: 127240
+    - path: reports/validated.pkl
+      hash: md5
+      md5: 92c11a00f2f5b1e0a5b1515792dac967
+      size: 494734
+    - path: retainiq/analytics.py
+      hash: md5
+      md5: 5cbd8fc898bdef4dbd06ec49c6f34639
+      size: 3215
+    - path: retainiq/analyze.py
+      hash: md5
+      md5: d1ec101201b411fe82759c3b5ddc9ae9
+      size: 2355
+    - path: retainiq/data.py
+      hash: md5
+      md5: d37be5b61ffb946c549c32664e8d9e32
+      size: 6274
+    - path: retainiq/explain.py
+      hash: md5
+      md5: 0888fe0e1063aa8d846a2e001aa130a8
+      size: 1016
+    params:
+      params.yaml:
+        seed: 173
+    outs:
+    - path: reports/candidate/bundle.joblib
+      hash: md5
+      md5: 8462a300f7e35b70d58bcf5bd2d6cc87
+      size: 139981
+    - path: reports/candidate/clusters.csv
+      hash: md5
+      md5: 0e08883932a260c44e000fd8e8a584bc
+      size: 393
+    - path: reports/candidate/dependence.png
+      hash: md5
+      md5: 815b3f387bfbd23d4ec1a27832dfe522
+      size: 17122
+    - path: reports/candidate/errors_contract.csv
+      hash: md5
+      md5: 2943082ddffdcc24022f14be8c5f4923
+      size: 129
+    - path: reports/candidate/errors_months.csv
+      hash: md5
+      md5: b402e4748b9824c4bc3e110629256602
+      size: 203
+    - path: reports/candidate/errors_segment.csv
+      hash: md5
+      md5: d3f923b774ec558e7efa86b2937bde8f
+      size: 272
+    - path: reports/candidate/importance.csv
+      hash: md5
+      md5: 0c2c339d7e15cca7464ecdda6f6e6f91
+      size: 1106
+    - path: reports/candidate/partial.png
+      hash: md5
+      md5: e08e3652d724bd14d6a53821148506e6
+      size: 22190
+    - path: reports/candidate/portfolio.csv
+      hash: md5
+      md5: 357d95e12b55fe13cca0124758006cbe
+      size: 355876
+    - path: reports/candidate/reference.pkl
+      hash: md5
+      md5: a56e1f42de770c900290f16ab98c5da7
+      size: 297274
+    - path: reports/candidate/summary.png
+      hash: md5
+      md5: 374c6d22a2224789b7325fc7836c90bf
+      size: 66629
+    - path: reports/candidate/waterfall.png
+      hash: md5
+      md5: f6f5cda45b26830ec1020e151b9e1c0f
+      size: 51984
